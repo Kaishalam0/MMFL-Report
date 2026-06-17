@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MMFL · Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="../public/css/style.css">
+
+  <style>
+    :root {
+      --ink: #1B2430;
+      --ink-soft: #28333F;
+      --surface: #EEF1F4;
+      --card: #FFFFFF;
+      --amber: #F2A93B;
+      --amber-deep: #C9810F;
+      --amber-bg: #FDF1DD;
+      --lane-green: #2E9E6B;
+      --lane-green-bg: #E5F4ED;
+      --alert-red: #E0484D;
+      --alert-red-bg: #FCEAEB;
+      --slate: #5B6472;
+      --border: #DCE3EA;
+      --font-ui: 'IBM Plex Sans', sans-serif;
+      --font-data: 'IBM Plex Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--surface);
+      font-family: var(--font-ui);
+      color: var(--ink);
+    }
+
+    a { text-decoration: none; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      background-color: var(--ink);
+      color: #C7D0DA;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      font-family: var(--font-data);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      margin: 0 0 4px 8px;
+    }
+
+    .sidebar-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin: 0 0 18px 8px;
+    }
+
+    .lane-rule {
+      height: 0;
+      border-top: 2px dashed rgba(242, 169, 59, 0.45);
+      margin: 0 4px 18px 4px;
+    }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+
+    .sidebar-nav .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      color: #C7D0DA;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-left: 3px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-nav .nav-link:hover {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+    }
+
+    .sidebar-nav .nav-link.is-active {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+      border-left-color: var(--amber);
+    }
+
+    .sidebar-nav .nav-link i { font-size: 1rem; color: var(--amber); }
+
+    .sidebar-foot {
+      margin-top: auto;
+      font-family: var(--font-data);
+      font-size: 0.65rem;
+      color: #5B6472;
+      padding-left: 8px;
+    }
+
+    /* ---------- Main column ---------- */
+    .main {
+      margin-left: 232px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-bar {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .top-bar .crumb {
+      font-family: var(--font-data);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+      text-transform: uppercase;
+    }
+
+    .top-bar .user-pod {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .user-pod .welcome-text {
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .btn-logout {
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--alert-red);
+      border: 1px solid var(--alert-red);
+      border-radius: 6px;
+      padding: 6px 14px;
+      background: transparent;
+    }
+    .btn-logout:hover { background-color: var(--alert-red-bg); }
+
+    .content { padding: 28px; }
+
+    .page-head { margin-bottom: 26px; }
+
+    .page-head h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 6px 0;
+    }
+
+    .page-head .page-sub {
+      font-family: var(--font-data);
+      font-size: 0.78rem;
+      color: var(--slate);
+      margin: 0 0 10px 0;
+    }
+
+    .page-head .lane-rule {
+      border-top: 3px dashed var(--amber);
+      width: 96px;
+      margin-left: 0;
+    }
+
+    /* ---------- Stat cards ---------- */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .stat-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%;
+      height: 3px;
+      background-image: repeating-linear-gradient(90deg, var(--accent) 0 14px, transparent 14px 24px);
+    }
+
+    .stat-card.is-neutral { --accent: var(--slate); }
+    .stat-card.is-revenue { --accent: var(--amber); }
+    .stat-card.is-alert   { --accent: var(--alert-red); }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .is-neutral .stat-icon { background-color: var(--surface); color: var(--slate); }
+    .is-revenue .stat-icon { background-color: var(--amber-bg); color: var(--amber-deep); }
+    .is-alert   .stat-icon { background-color: var(--alert-red-bg); color: var(--alert-red); }
+
+    .stat-value {
+      font-family: var(--font-data);
+      font-size: 1.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .stat-value .stat-currency {
+      font-size: 1.1rem;
+      color: var(--slate);
+      margin-right: 2px;
+      font-weight: 500;
+    }
+
+    .stat-caption {
+      font-size: 0.78rem;
+      color: var(--slate);
+    }
+
+    .stat-caption.is-flagged { color: var(--alert-red); font-weight: 500; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 860px) {
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+      }
+      .sidebar-brand, .sidebar-title, .lane-rule, .sidebar-foot { display: none; }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .main { margin-left: 0; }
+      .app-shell { flex-direction: column; }
+      .stat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <p class="sidebar-brand">NETC · LANE OPS</p>
+      <h4 class="sidebar-title">MMFL Dashboard</h4>
+      <div class="lane-rule"></div>
+      <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link is-active">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/upload" class="nav-link">
+          <i class="bi bi-upload"></i> Upload Data
+        </a>
+        <a href="/transactions" class="nav-link">
+          <i class="bi bi-search"></i> Search Transactions
+        </a>
+      </nav>
+      <p class="sidebar-foot">v1 · toll settlement console</p>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <span class="crumb">Dashboard</span>
+        <div class="user-pod">
+          <span class="welcome-text">Welcome, <%= username %></span>
+          <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+
+        <div class="page-head">
+          <h1>Dashboard Overview</h1>
+          <p class="page-sub">Settlement summary across all processed lanes</p>
+          <div class="lane-rule"></div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="stat-grid">
+
+          <div class="stat-card is-neutral">
+            <div class="stat-top">
+              <span class="stat-label">Total Records</span>
+              <span class="stat-icon"><i class="bi bi-stack"></i></span>
+            </div>
+            <div class="stat-value"><%= totalRecords %></div>
+            <span class="stat-caption">Transactions processed to date</span>
+          </div>
+
+          <div class="stat-card is-revenue">
+            <div class="stat-top">
+              <span class="stat-label">Transaction Amount</span>
+              <span class="stat-icon"><i class="bi bi-currency-exchange"></i></span>
+            </div>
+            <div class="stat-value"><span class="stat-currency">₹</span><%= totalTxnAmount %></div>
+            <span class="stat-caption">Total value settled across all lanes</span>
+          </div>
+
+          <div class="stat-card is-alert">
+            <div class="stat-top">
+              <span class="stat-label">eNotice Amount</span>
+              <span class="stat-icon"><i class="bi bi-exclamation-triangle"></i></span>
+            </div>
+            <div class="stat-value"><span class="stat-currency">₹</span><%= totalEnoticeAmount %></div>
+            <span class="stat-caption is-flagged">Pending recovery from flagged journeys</span>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MMFL · Transaction Records</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --ink: #1B2430;
+      --ink-soft: #28333F;
+      --surface: #EEF1F4;
+      --card: #FFFFFF;
+      --amber: #F2A93B;
+      --amber-deep: #C9810F;
+      --lane-green: #2E9E6B;
+      --lane-green-bg: #E5F4ED;
+      --alert-red: #E0484D;
+      --alert-red-bg: #FCEAEB;
+      --slate: #5B6472;
+      --border: #DCE3EA;
+      --font-ui: 'IBM Plex Sans', sans-serif;
+      --font-data: 'IBM Plex Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--surface);
+      font-family: var(--font-ui);
+      color: var(--ink);
+    }
+
+    a {
+      text-decoration: none;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background-color: var(--ink);
+      color: #C7D0DA;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      font-family: var(--font-data);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      margin: 0 0 4px 8px;
+    }
+
+    .sidebar-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin: 0 0 18px 8px;
+    }
+
+    .lane-rule {
+      height: 0;
+      border-top: 2px dashed rgba(242, 169, 59, 0.45);
+      margin: 0 4px 18px 4px;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sidebar-nav .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      color: #C7D0DA;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-left: 3px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-nav .nav-link:hover {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+    }
+
+    .sidebar-nav .nav-link.is-active {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+      border-left-color: var(--amber);
+    }
+
+    .sidebar-nav .nav-link i {
+      font-size: 1rem;
+      color: var(--amber);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      font-family: var(--font-data);
+      font-size: 0.65rem;
+      color: #5B6472;
+      padding-left: 8px;
+    }
+
+    /* ---------- Main column ---------- */
+    .main {
+      margin-left: 232px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-bar {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .top-bar .crumb {
+      font-family: var(--font-data);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+      text-transform: uppercase;
+    }
+
+    .top-bar .user-pod {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .user-pod .welcome-text {
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .btn-logout {
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--alert-red);
+      border: 1px solid var(--alert-red);
+      border-radius: 6px;
+      padding: 6px 14px;
+      background: transparent;
+    }
+
+    .btn-logout:hover {
+      background-color: var(--alert-red-bg);
+    }
+
+    .content {
+      padding: 28px;
+    }
+
+    .page-head {
+      margin-bottom: 22px;
+    }
+
+    .page-head h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 10px 0;
+    }
+
+    .page-head .lane-rule {
+      border-top: 3px dashed var(--amber);
+      width: 96px;
+      margin-left: 0;
+    }
+
+    .alert-success-band {
+      background-color: var(--lane-green-bg);
+      border: 1px solid var(--lane-green);
+      color: #1C6F49;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .alert-success-band .btn-close {
+      filter: none;
+    }
+
+    /* ---------- Filter panel ---------- */
+    .filter-panel {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+    }
+
+    .filter-panel form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .filter-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .filter-field label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .filter-field select {
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--surface);
+      color: var(--ink);
+      min-width: 180px;
+    }
+
+    .filter-field select:focus-visible,
+    .sidebar-nav .nav-link:focus-visible,
+    .btn-apply:focus-visible,
+    .btn-logout:focus-visible,
+    .page-link:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .btn-apply {
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink);
+      background-color: var(--amber);
+      border: none;
+      border-radius: 6px;
+      padding: 9px 18px;
+      cursor: pointer;
+    }
+
+    .btn-apply:hover {
+      background-color: var(--amber-deep);
+      color: #fff;
+    }
+
+    /* ---------- Table card ---------- */
+    .table-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table-card-head {
+      padding: 16px 18px 0 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .table-card-head h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .table-card-head .record-hint {
+      font-family: var(--font-data);
+      font-size: 0.72rem;
+      color: var(--slate);
+    }
+
+    .table-scroll {
+      max-height: 540px;
+      overflow: auto;
+      margin: 14px 18px 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table.txn-table {
+      border-collapse: collapse;
+      width: 100%;
+      font-family: var(--font-data);
+    }
+
+    table.txn-table thead th {
+      position: sticky;
+      top: 0;
+      background-color: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-ui);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      text-align: center;
+      padding: 10px 12px;
+      white-space: nowrap;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    table.txn-table tbody td {
+      font-size: 0.8rem;
+      text-align: center;
+      white-space: nowrap;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    table.txn-table tbody tr:nth-child(even) {
+      background-color: #F8FAFB;
+    }
+
+    table.txn-table tbody tr:hover {
+      background-color: #FDF4E3;
+    }
+
+    .empty-row td {
+      font-family: var(--font-ui);
+      color: var(--slate);
+      padding: 30px 12px;
+    }
+
+    .badge-status {
+      display: inline-block;
+      font-family: var(--font-ui);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-approved {
+      background-color: var(--lane-green-bg);
+      color: #1C6F49;
+    }
+
+    .badge-rejected {
+      background-color: var(--alert-red-bg);
+      color: #A4262C;
+    }
+
+    .badge-review {
+      background-color: #FDF1DD;
+      color: var(--amber-deep);
+    }
+
+    /* ---------- Pagination ---------- */
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+      border-top: 1px solid var(--border);
+      background-color: #FAFBFC;
+    }
+
+    .pagination-info {
+      font-family: var(--font-data);
+      font-size: 0.75rem;
+      color: var(--slate);
+      white-space: nowrap;
+    }
+
+    .pagination-info strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .page-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .page-nav-btn i {
+      font-size: 0.75rem;
+    }
+
+    .page-nav-btn:hover {
+      border-color: var(--amber);
+      color: var(--amber-deep);
+    }
+
+    .page-nav-btn.is-disabled {
+      color: #B3BAC2;
+      background-color: var(--surface);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .page-numbers {
+      list-style: none;
+      display: flex;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+    }
+
+    .page-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-family: var(--font-data);
+      font-size: 0.8rem;
+      color: var(--slate);
+      background-color: transparent;
+    }
+
+    .page-link:hover {
+      border-color: var(--amber);
+      color: var(--amber-deep);
+      background-color: #FDF4E3;
+    }
+
+    .page-item.is-active .page-link {
+      background-color: var(--amber);
+      border-color: var(--amber);
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: 0 1px 0 var(--amber-deep) inset;
+    }
+
+    .page-item.is-disabled .page-link {
+      color: #B3BAC2;
+      background-color: transparent;
+    }
+
+    @media (max-width: 600px) {
+      .pagination-bar {
+        justify-content: center;
+      }
+
+      .pagination-controls {
+        margin-left: 0;
+      }
+
+      .pagination-info {
+        width: 100%;
+        text-align: center;
+      }
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 860px) {
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+      }
+
+      .sidebar-brand,
+      .sidebar-title,
+      .lane-rule,
+      .sidebar-foot {
+        display: none;
+      }
+
+      .sidebar-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .main {
+        margin-left: 0;
+      }
+
+      .app-shell {
+        flex-direction: column;
+      }
+
+      .filter-panel form {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .filter-field select {
+        min-width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <p class="sidebar-brand">NETC · LANE OPS</p>
+      <h4 class="sidebar-title">MMFL Dashboard</h4>
+      <div class="lane-rule"></div>
+      <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/upload" class="nav-link">
+          <i class="bi bi-upload"></i> Upload Data
+        </a>
+        <a href="/transactions" class="nav-link is-active">
+          <i class="bi bi-search"></i> Search Transactions
+        </a>
+      </nav>
+      <p class="sidebar-foot">v1 · toll settlement console</p>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <span class="crumb">Search Transactions</span>
+        <div class="user-pod">
+          <span class="welcome-text">Welcome, <%= username %></span>
+          <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+
+        <div class="page-head">
+          <h1>Transaction Records</h1>
+          <div class="lane-rule"></div>
+        </div>
+
+        <% if (success==="1" ) { %>
+          <div class="alert-success-band" role="alert">
+            <span><i class="bi bi-check-circle-fill"></i>&nbsp; File saved successfully</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+          <% } %>
+
+            <!-- Filter panel -->
+            <div class="filter-panel">
+              <form method="GET" action="/transactions">
+                <div class="filter-field">
+                  <label for="status">Transaction Status</label>
+                  <select name="status" id="status">
+                    <option value="">All Status</option>
+                    <option value="ENOTICE_APPROVED" <% if (status==='ENOTICE_APPROVED' ) { %>selected<% } %>
+                        >ENOTICE_APPROVED</option>
+                    <option value="ENOTICE_REJECTED" <% if (status==='ENOTICE_REJECTED' ) { %>selected<% } %>
+                        >ENOTICE_REJECTED</option>
+                    <option value="REVIEW" <% if (status==='REVIEW' ) { %>selected<% } %>>REVIEW</option>
+                    <option value="ACCEPTED" <% if (status==='ACCEPTED' ) { %>selected<% } %>>ACCEPTED</option>
+                    <option value="CLOSED" <% if (status==='CLOSED' ) { %>selected<% } %>>CLOSED</option>
+
+                  </select>
+                </div>
+
+                <div class="filter-field">
+                  <label for="journey_type">Journey Type</label>
+                  <select name="journey_type" id="journey_type">
+                    <option value="">All Journey Types</option>
+                    <option value="SINGLE_JOURNEY" <% if (journeyType==='SINGLE_JOURNEY' ) { %>selected<% } %>
+                        >SINGLE_JOURNEY</option>
+                    <option value="RETURN_JOURNEY" <% if (journeyType==='RETURN_JOURNEY' ) { %>selected<% } %>
+                        >RETURN_JOURNEY</option>
+                    <option value="ANNUALPASS" <% if (journeyType==='ANNUALPASS' ) { %>selected<% } %>
+                        >ANNUALPASS</option>
+                  </select>
+                </div>
+
+                <div class="filter-field">
+                  <label for="txn_classification">Txn Classification</label>
+                  <select name="txn_classification" id="txn_classification">
+                    <option value="">All Classifications</option>
+                    <option value="Enotice" <% if (txnClass==='Enotice' ) { %>selected<% } %>>Enotice</option>
+                    <option value="InProgress" <% if (txnClass==='InProgress' ) { %>selected<% } %>>InProgress</option>
+                    <option value="Clean" <% if (txnClass==='Clean' ) { %>selected<% } %>>Clean</option>
+                  </select>
+                </div>
+
+                <div class="filter-field">
+                  <label for="netc_txn_type">NETC Type</label>
+                  <select name="netc_txn_type" id="netc_txn_type">
+                    <option value="">All NETC Types</option>
+                    <option value="DEBIT" <% if (netcType==='DEBIT' ) { %>selected<% } %>>DEBIT</option>
+                    <option value="CREDIT" <% if (netcType==='CREDIT' ) { %>selected<% } %>>CREDIT</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="btn-apply">Apply Filters</button>
+              </form>
+            </div>
+
+            <!-- Transactions table -->
+            <div class="table-card">
+              <div class="table-card-head">
+                <h2>Transaction Records</h2>
+                <span class="record-hint">
+                  <% if (transactions) { %>
+                    <%= transactions.length %> ROWS<% } %>
+                </span>
+              </div>
+
+              <div class="table-scroll">
+                <table class="txn-table">
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Plaza ID</th>
+                      <th>Lane ID</th>
+                      <th>Lane Direction</th>
+                      <th>Identification Mechanism</th>
+                      <th>Transaction Date Time</th>
+                      <th>Tag Id</th>
+                      <th>Read Date Time</th>
+                      <th>Journey Type</th>
+                      <th>Journey Amount</th>
+                      <th>Transaction Amount</th>
+                      <th>eNotice Amount</th>
+                      <th>Settlement Amount</th>
+                      <th>Price Mode</th>
+                      <th>NETC Txn Type</th>
+                      <th>Plaza VC</th>
+                      <th>AVC</th>
+                      <th>MVC</th>
+                      <th>Vehicle Reg No</th>
+                      <th>Exception Code</th>
+                      <th>Acquirer Id</th>
+                      <th>Issuer Id</th>
+                      <th>Response Code</th>
+                      <th> Transaction Status</th>
+                      <th>Response Amount</th>
+                      <th>Txn Classification</th>
+                      <th>Acquirer Bank Sent Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% if (transactions && transactions.length> 0) { %>
+                      <% transactions.forEach(txn=> { %>
+                        <tr>
+                          <td>
+                            <%= txn.transaction_id %>
+                          </td>
+                          <td>
+                            <%= txn.plaza_id %>
+                          </td>
+                          <td>
+                            <%= txn.lane_id %>
+                          </td>
+                          <td>
+                            <%= txn.lane_direction %>
+                          </td>
+                          <td>
+                            <%= txn.identification_mechanism %>
+                          </td>
+                          <td>
+                            <%= txn.transaction_datetime %>
+                          </td>
+                          <td>
+                            <%= txn.tag_id %>
+                          </td>
+                          <td>
+                            <%= txn.read_datetime %>
+                          </td>
+                          <td>
+                            <%= txn.journey_type %>
+                          </td>
+                          <td>
+                            <%= txn.journey_amount %>
+                          </td>
+                          <td>
+                            <%= txn.transaction_amount %>
+                          </td>
+                          <td>
+                            <%= txn.enotice_amount %>
+                          </td>
+                          <td>
+                            <%= txn.settlement_amount %>
+                          </td>
+                          <td>
+                            <%= txn.price_mode %>
+                          </td>
+                          <td>
+                            <%= txn.netc_txn_type %>
+                          </td>
+                          <td>
+                            <%= txn.plaza_vc %>
+                          </td>
+                          <td>
+                            <%= txn.avc %>
+                          </td>
+                          <td>
+                            <%= txn.mvc %>
+                          </td>
+                          <td>
+                            <%= txn.vehicle_reg_no %>
+                          </td>
+                          <td>
+                            <%= txn.exception_code %>
+                          </td>
+                          <td>
+                            <%= txn.acquirer_id %>
+                          </td>
+                          <td>
+                            <%= txn.issuer_id %>
+                          </td>
+                          <td>
+                            <%= txn.response_code %>
+                          </td>
+                          <td>
+                            <% var statusClass=txn.transaction_status==='ENOTICE_APPROVED' ? 'badge-approved' :
+                              (txn.transaction_status==='ENOTICE_REJECTED' ? 'badge-rejected' : 'badge-review' ); %>
+                              <span class="badge-status <%= statusClass %>">
+                                <%= txn.transaction_status %>
+                              </span>
+                          </td>
+                          <td>
+                            <%= txn.response_amount %>
+                          </td>
+                          <td>
+                            <%= txn.txn_classification %>
+                          </td>
+                          <td>
+                            <%= txn.acquirer_bank_sent_time %>
+                          </td>
+                        </tr>
+                        <% }); %>
+                          <% } else { %>
+                            <tr class="empty-row">
+                              <td colspan="27" class="text-center">No transactions match these filters</td>
+                            </tr>
+                            <% } %>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination -->
+              <% if (totalPages> 1) { %>
+                <nav aria-label="Transaction pagination" class="pagination-bar">
+                  <span class="pagination-info">Page <strong>
+                      <%= page %>
+                    </strong> of <strong>
+                      <%= totalPages %>
+                    </strong></span>
+
+                  <div class="pagination-controls">
+                    <% if (page> 1) { %>
+                      <a class="page-nav-btn"
+                        href="/transactions?page=<%= page - 1 %>&status=<%= status %>&journey_type=<%= journeyType %>&txn_classification=<%= txnClass %>&netc_txn_type=<%= netcType %>">
+                        <i class="bi bi-chevron-left"></i> Prev
+                      </a>
+                      <% } else { %>
+                        <span class="page-nav-btn is-disabled"><i class="bi bi-chevron-left"></i> Prev</span>
+                        <% } %>
+
+                          <ul class="page-numbers">
+                            <% if (pages && pages.length> 0) { %>
+                              <% pages.forEach(p=> { %>
+                                <li class="page-item <% if (p === page) { %>is-active<% } %>">
+                                  <a class="page-link"
+                                    href="/transactions?page=<%= p %>&status=<%= status %>&journey_type=<%= journeyType %>&txn_classification=<%= txnClass %>&netc_txn_type=<%= netcType %>">
+                                    <%= p %>
+                                  </a>
+                                </li>
+                                <% }); %>
+                                  <% } %>
+                          </ul>
+
+                          <% if (page < totalPages) { %>
+                            <a class="page-nav-btn"
+                              href="/transactions?page=<%= page + 1 %>&status=<%= status %>&journey_type=<%= journeyType %>&txn_classification=<%= txnClass %>&netc_txn_type=<%= netcType %>">
+                              Next <i class="bi bi-chevron-right"></i>
+                            </a>
+                            <% } else { %>
+                              <span class="page-nav-btn is-disabled">Next <i class="bi bi-chevron-right"></i></span>
+                              <% } %>
+                  </div>
+                </nav>
+                <% } %>
+            </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+
+</html>

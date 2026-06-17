@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MMFL · Upload Data</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --ink: #1B2430;
+      --ink-soft: #28333F;
+      --surface: #EEF1F4;
+      --card: #FFFFFF;
+      --amber: #F2A93B;
+      --amber-deep: #C9810F;
+      --amber-bg: #FDF1DD;
+      --lane-green: #2E9E6B;
+      --lane-green-bg: #E5F4ED;
+      --alert-red: #E0484D;
+      --alert-red-bg: #FCEAEB;
+      --slate: #5B6472;
+      --border: #DCE3EA;
+      --font-ui: 'IBM Plex Sans', sans-serif;
+      --font-data: 'IBM Plex Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--surface);
+      font-family: var(--font-ui);
+      color: var(--ink);
+    }
+
+    a { text-decoration: none; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: 232px;
+      flex-shrink: 0;
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      background-color: var(--ink);
+      color: #C7D0DA;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      font-family: var(--font-data);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      color: var(--amber);
+      margin: 0 0 4px 8px;
+    }
+
+    .sidebar-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #FFFFFF;
+      margin: 0 0 18px 8px;
+    }
+
+    .lane-rule {
+      height: 0;
+      border-top: 2px dashed rgba(242, 169, 59, 0.45);
+      margin: 0 4px 18px 4px;
+    }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 4px; }
+
+    .sidebar-nav .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      color: #C7D0DA;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-left: 3px solid transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-nav .nav-link:hover {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+    }
+
+    .sidebar-nav .nav-link.is-active {
+      background-color: var(--ink-soft);
+      color: #FFFFFF;
+      border-left-color: var(--amber);
+    }
+
+    .sidebar-nav .nav-link i { font-size: 1rem; color: var(--amber); }
+
+    .sidebar-foot {
+      margin-top: auto;
+      font-family: var(--font-data);
+      font-size: 0.65rem;
+      color: #5B6472;
+      padding-left: 8px;
+    }
+
+    /* ---------- Main column ---------- */
+    .main {
+      margin-left: 232px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .top-bar {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .top-bar .crumb {
+      font-family: var(--font-data);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+      text-transform: uppercase;
+    }
+
+    .top-bar .user-pod { display: flex; align-items: center; gap: 14px; }
+
+    .user-pod .welcome-text { font-size: 0.85rem; color: var(--ink); }
+
+    .btn-logout {
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--alert-red);
+      border: 1px solid var(--alert-red);
+      border-radius: 6px;
+      padding: 6px 14px;
+      background: transparent;
+    }
+    .btn-logout:hover { background-color: var(--alert-red-bg); }
+
+    .content { padding: 28px; display: flex; justify-content: center; }
+
+    .content-inner { width: 100%; max-width: 640px; }
+
+    .page-head { margin-bottom: 24px; }
+
+    .page-head h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 6px 0;
+    }
+
+    .page-head .page-sub {
+      font-family: var(--font-data);
+      font-size: 0.78rem;
+      color: var(--slate);
+      margin: 0 0 10px 0;
+    }
+
+    .page-head .lane-rule {
+      border-top: 3px dashed var(--amber);
+      width: 96px;
+      margin-left: 0;
+    }
+
+    /* ---------- Intake card (ticket-stub treatment) ---------- */
+    .intake-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      position: relative;
+    }
+
+    .intake-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px;
+    }
+
+    .intake-card-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-data);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+    }
+
+    .intake-card-label i { color: var(--amber-deep); font-size: 0.85rem; }
+
+    .intake-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-data);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--lane-green);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: var(--lane-green);
+      box-shadow: 0 0 0 3px var(--lane-green-bg);
+    }
+
+    /* perforated tear line with punched side-notches, ticket-stub style */
+    .perforation {
+      position: relative;
+      height: 0;
+      margin: 0 22px;
+      border-top: 2px dashed var(--border);
+    }
+
+    .notch {
+      position: absolute;
+      top: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      transform: translateY(-50%);
+    }
+
+    .notch-left { left: -31px; }
+    .notch-right { right: -31px; }
+
+    .intake-card-body { padding: 22px; }
+
+    .drop-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      text-align: left;
+      background-color: var(--surface);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .drop-zone.is-dragging,
+    .drop-zone:focus-within {
+      border-color: var(--amber);
+      background-color: var(--amber-bg);
+    }
+
+    .drop-zone-icon {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background-color: var(--amber-bg);
+      color: var(--amber-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .drop-zone.is-dragging .drop-zone-icon,
+    .drop-zone:focus-within .drop-zone-icon {
+      background-color: var(--amber);
+      color: var(--ink);
+    }
+
+    .drop-zone-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .drop-zone-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0 0 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .drop-zone-sub {
+      font-size: 0.78rem;
+      color: var(--slate);
+      margin: 0;
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    @media (max-width: 480px) {
+      .drop-zone {
+        flex-direction: column;
+        text-align: center;
+        padding: 26px 20px;
+      }
+      .drop-zone-title { white-space: normal; }
+    }
+
+    .browse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+      background-color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 16px;
+      pointer-events: none;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .drop-zone:hover .browse-btn,
+    .drop-zone:focus-within .browse-btn,
+    .drop-zone.is-dragging .browse-btn {
+      border-color: var(--amber);
+      color: var(--amber-deep);
+    }
+
+    .file-chip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background-color: #F8FAFB;
+      font-family: var(--font-data);
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+
+    .file-chip.is-visible { display: flex; }
+
+    .file-chip i { color: var(--lane-green); font-size: 1rem; }
+
+    .file-chip .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .manifest-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .manifest-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-data);
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--slate);
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+
+    .manifest-item i { color: var(--amber-deep); font-size: 0.78rem; }
+
+    .btn-submit-intake {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink);
+      background-color: var(--amber);
+      border: none;
+      border-radius: 8px;
+      padding: 13px 22px;
+      margin-top: 22px;
+      cursor: pointer;
+    }
+    .btn-submit-intake:hover { background-color: var(--amber-deep); color: #fff; }
+
+    .btn-submit-intake:focus-visible,
+    .sidebar-nav .nav-link:focus-visible,
+    .btn-logout:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 860px) {
+      .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 12px 16px;
+      }
+      .sidebar-brand, .sidebar-title, .lane-rule, .sidebar-foot { display: none; }
+      .sidebar-nav { flex-direction: row; flex-wrap: wrap; }
+      .main { margin-left: 0; }
+      .app-shell { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <p class="sidebar-brand">NETC · LANE OPS</p>
+      <h4 class="sidebar-title">MMFL Dashboard</h4>
+      <div class="lane-rule"></div>
+      <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+        <a href="/upload" class="nav-link is-active">
+          <i class="bi bi-upload"></i> Upload Data
+        </a>
+        <a href="/transactions" class="nav-link">
+          <i class="bi bi-search"></i> Search Transactions
+        </a>
+      </nav>
+      <p class="sidebar-foot">v1 · toll settlement console</p>
+    </aside>
+
+    <!-- Main column -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <div class="top-bar">
+        <span class="crumb">Upload Data</span>
+        <div class="user-pod">
+          <span class="welcome-text">Welcome, <%= username %></span>
+          <a href="/logout" class="btn-logout">Logout</a>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="content">
+        <div class="content-inner">
+
+          <div class="page-head">
+            <h1>Upload Excel File</h1>
+            <p class="page-sub">Import a lane settlement file for processing</p>
+            <div class="lane-rule"></div>
+          </div>
+
+          <div class="intake-card">
+            <div class="intake-card-head">
+              <span class="intake-card-label"><i class="bi bi-truck"></i> FILE INTAKE</span>
+              <span class="intake-status"><span class="status-dot"></span> Ready</span>
+            </div>
+
+            <div class="perforation">
+              <span class="notch notch-left"></span>
+              <span class="notch notch-right"></span>
+            </div>
+
+            <div class="intake-card-body">
+              <form action="/upload" method="POST" enctype="multipart/form-data" id="upload-form">
+
+                <label class="drop-zone" id="drop-zone" for="file">
+                  <span class="drop-zone-icon"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                  <span class="drop-zone-text">
+                    <p class="drop-zone-title">Drag your file here, or browse</p>
+                    <p class="drop-zone-sub">One .xlsx or .xls file per upload</p>
+                  </span>
+                  <span class="browse-btn"><i class="bi bi-folder2-open" aria-hidden="true"></i> Browse files</span>
+                  <input type="file" id="file" name="file" accept=".xlsx,.xls" required>
+                </label>
+
+                <div class="file-chip" id="file-chip">
+                  <i class="bi bi-check-circle-fill"></i>
+                  <span class="file-name" id="file-name"></span>
+                </div>
+
+                <div class="manifest-line">
+                  <span class="manifest-item"><i class="bi bi-file-earmark-check"></i> XLSX / XLS</span>
+                  <span class="manifest-item"><i class="bi bi-stack"></i> 1 file per upload</span>
+                </div>
+
+                <button type="submit" class="btn-submit-intake">
+                  Submit for Processing <i class="bi bi-arrow-right"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/main.js"></script>
+  <script>
+    (function () {
+      var dropZone = document.getElementById('drop-zone');
+      var fileInput = document.getElementById('file');
+      var fileChip = document.getElementById('file-chip');
+      var fileName = document.getElementById('file-name');
+
+      function showFile(file) {
+        if (!file) {
+          fileChip.classList.remove('is-visible');
+          return;
+        }
+        fileName.textContent = file.name;
+        fileChip.classList.add('is-visible');
+      }
+
+      fileInput.addEventListener('change', function () {
+        showFile(fileInput.files && fileInput.files[0]);
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dropZone.classList.add('is-dragging');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evt) {
+        dropZone.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dropZone.classList.remove('is-dragging');
+        });
+      });
+
+      dropZone.addEventListener('drop', function (e) {
+        var dropped = e.dataTransfer && e.dataTransfer.files;
+        if (dropped && dropped.length) {
+          fileInput.files = dropped;
+          showFile(dropped[0]);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
